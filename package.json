@@ -1,0 +1,13 @@
+{
+    "name": "silicht-logseq-exporter",
+    "version": "0.0.1",
+    "author": "Simon Lichtinghagen <simon@lichtinghagen.com>",
+    "description": "Export Logseq pages to Markdown and PDF",
+    "main": "index.html",
+    "logseq": {
+        "id": "silicht-logseq-exporter"
+    },
+    "dependencies": {
+        "@logseq/libs": "^0.2.9"
+    }
+}
