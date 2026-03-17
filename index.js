@@ -1,31 +1,8 @@
 function createModel() {
     return {
         async exportToMarkdown() {
-            const page = await logseq.Editor.getCurrentPage()
-            let pageBlocks = null;
-            if (page['page']) {
-                // If the page is a block reference, we need to find the corresponding block in the parent page's block tree
-                const parentBlockTree = await logseq.Editor.getPageBlocksTree(page['page'])
-                function findBlockByPage(blocks, pageId) {
-                    for (const block of blocks) {
-                        if (block.id === pageId) {
-                            return block
-                        }
-                        if (block.children && block.children.length > 0) {
-                            const found = findBlockByPage(block.children, pageId)
-                            if (found) {
-                                return found
-                            }
-                        }
-                    }
-                    return null
-                }
-                pageBlocks = findBlockByPage(parentBlockTree, page.id)
-            } else {
-                // If it's a regular page, we can get its block tree directly
-                pageBlocks = await logseq.Editor.getCurrentPage()
-                pageBlocks['children'] = await logseq.Editor.getCurrentPageBlocksTree()
-            }
+            const currentPage = await logseq.Editor.getCurrentPage()
+            const page = await getBlockTree(currentPage)
 
             // add title and tags
             let markdownContent = `# ${page.title}\n`
@@ -106,33 +83,98 @@ function createModel() {
                 })
                 return markdown
             }
-            markdownContent += convertBlocksToMarkdown(pageBlocks.children)
+            markdownContent += convertBlocksToMarkdown(page.children)
 
             // replace block references with content
-            const uuidRegex = /\[\[(?<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gm
-            const uuids = markdownContent.matchAll(uuidRegex)
-            for (const match of uuids) {
-                const uuid = match.groups.uuid
-                const block = await logseq.Editor.getBlock(uuid)
-                if (block) {
-                    markdownContent = markdownContent.replace(`[[${uuid}]]`, `[[${block.content}]]`)
-                }
-            }
+            markdownContent = await replaceUuids(markdownContent);
 
-            console.log(markdownContent)
+            return markdownContent
+        },
+
+        async openExporter() {
+            const markdownContent = await this.exportToMarkdown()
+            const markdownElement = document.getElementById('markdown-content')
+            markdownElement.textContent = markdownContent
+            logseq.showMainUI()
+        },
+    }
+
+    async function getBlockTree(page) {
+        let pageBlocks = null;
+        if (page['page']) {
+            // If the page is a block reference, we need to find the corresponding block in the parent page's block tree
+            const parentBlockTree = await logseq.Editor.getPageBlocksTree(page['page'])
+            function findBlockByPage(blocks, pageId) {
+                for (const block of blocks) {
+                    if (block.id === pageId) {
+                        return block
+                    }
+                    if (block.children && block.children.length > 0) {
+                        const found = findBlockByPage(block.children, pageId)
+                        if (found) {
+                            return found
+                        }
+                    }
+                }
+                return null
+            }
+            pageBlocks = findBlockByPage(parentBlockTree, page.id)
+        } else {
+            // If it's a regular page, we can get its block tree directly
+            pageBlocks = page
+            pageBlocks['children'] = await logseq.Editor.getPageBlocksTree(page.id)
         }
+        return pageBlocks
+    }
+
+    async function replaceUuids(markdownContent) {
+        const uuidRegex = /\[\[(?<uuid>[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\]\]/gm;
+        const uuids = markdownContent.matchAll(uuidRegex);
+        for (const match of uuids) {
+            const uuid = match.groups.uuid;
+            const block = await logseq.Editor.getBlock(uuid);
+            if (block) {
+                markdownContent = markdownContent.replace(`[[${uuid}]]`, `[[${block.content}]]`);
+            }
+        }
+        return markdownContent;
     }
 }
 
 
 function main() {
+    logseq.setMainUIInlineStyle({
+        position: 'fixed',
+        zIndex: 12,
+    })
+
+    logseq.App.registerUIItem('toolbar', {
+        key: 'exporter-open',
+        template: '<a data-on-click="openExporter" class="button"><i class="ti ti-file-export"></i></a>',
+    })
+
+    const btnClose = document.getElementById('close-btn')
+    btnClose.addEventListener('click', () => {
+        logseq.hideMainUI()
+    }, false)
+
+    const btnCopy = document.getElementById('copy-to-clipboard')
+    btnCopy.addEventListener('click', () => {
+        const markdownElement = document.getElementById('markdown-content')
+        navigator.clipboard.writeText(markdownElement.textContent)
+        btnCopy.textContent = 'Copied!'
+        setTimeout(() => {
+            btnCopy.textContent = 'Copy to Clipboard'
+        }, 2000)
+    }, false)
+
     const model = createModel()
 
     logseq.App.registerCommandPalette({
-        key: 'export-to-markdown',
-        label: 'Export to Markdown'
+        key: 'open-exporter',
+        label: 'Open Logseq Exporter',
     }, async () => {
-        await model.exportToMarkdown()
+        await model.openExporter()
     })
 }
 

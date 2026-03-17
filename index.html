@@ -7,10 +7,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SiLicht Logseq Exporter</title>
     <script src="./node_modules/@logseq/libs/dist/lsplugin.user.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+
+        h2 {
+            color: #333;
+        }
+
+        #app {
+            border: 1px solid #ccc;
+            padding: 20px;
+            border-radius: 5px;
+            background-color: #f9f9f9;
+        }
+    </style>
 </head>
 
 <body>
-    <div id="app"></div>
+    <div id="app">
+        <h2>Logseq Exporter</h2>
+        <button id="copy-to-clipboard">Copy to Clipboard</button>
+        <button id="close-btn">CLOSE</button>
+        <pre id="markdown-content"
+            style="white-space: pre-wrap; background-color: #eee; padding: 10px; border-radius: 5px;"></pre>
+    </div>
     <script src="./index.js"></script>
 </body>
 
