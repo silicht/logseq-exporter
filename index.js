@@ -4,6 +4,8 @@ function createModel() {
             const currentPage = await logseq.Editor.getCurrentPage()
             const page = await getBlockTree(currentPage)
 
+            console.log('Exporting page:', page)
+
             // add title and tags
             let markdownContent = `# ${page.title}\n`
             let tags = []
@@ -27,18 +29,20 @@ function createModel() {
                     if (Array.isArray(value)) {
                         let values = []
                         for (const item of value) {
-                            const block = await logseq.Editor.getBlock(item)
+                            const id = typeof item === 'object' ? item.id : item
+                            const block = await logseq.Editor.getBlock(id)
                             if (block) {
                                 values.push(block.content)
                             }
                         }
                         markdownContent += `| **${propertyName}** | ${values.join(', ')} |\n`
                     } else {
-                        if (value > 2147483647) {
-                            const date = new Date(value)
+                        const id = typeof value === 'object' ? value.id : value
+                        if (id > 2147483647) {
+                            const date = new Date(id)
                             markdownContent += `| **${propertyName}** | ${date.toISOString()} |\n`
                         } else {
-                            const block = await logseq.Editor.getBlock(value)
+                            const block = await logseq.Editor.getBlock(id)
                             if (block) {
                                 markdownContent += `| **${propertyName}** | ${block.content} |\n`
                             }
@@ -95,6 +99,7 @@ function createModel() {
             const markdownContent = await this.exportToMarkdown()
             const markdownElement = document.getElementById('markdown-content')
             markdownElement.textContent = markdownContent
+
             logseq.showMainUI()
         },
     }
