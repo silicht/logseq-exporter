@@ -251,6 +251,15 @@ function createModel() {
             jsonPage.heading = page[':logseq.property/heading']
         }
 
+        if (page[':logseq.property.asset/type'] && ['png', 'jpg', 'jpeg', 'gif'].includes(page[':logseq.property.asset/type'])) {
+            jsonPage.createdFromProperty = page[':logseq.property/created-from-property']
+            const url = encodeURI(`file:///${(await logseq.App.getCurrentGraph()).path}/assets/${page.uuid}.${page[':logseq.property.asset/type']}`)
+            jsonPage.image = {
+                type: page[':logseq.property.asset/type'],
+                url: url
+            }
+        }
+
         jsonPage.properties = {}
         for (const [key, value] of Object.entries(page)) {
             const property = await logseq.Editor.getProperty(key)
