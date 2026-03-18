@@ -7,6 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SiLicht Logseq Exporter</title>
     <script src="./node_modules/@logseq/libs/dist/lsplugin.user.js"></script>
+    <script src="./node_modules/handlebars/dist/handlebars.min.js"></script>
+
+    <script src="./templates/test/template.precompiled.js"></script>
 
     <style>
         body {
@@ -24,16 +27,43 @@
             border-radius: 5px;
             background-color: #f9f9f9;
         }
+
+        .toolbar {
+            margin-bottom: 20px;
+            background-color: #5eb0ef;
+            padding: 10px;
+            border-radius: 5px;
+        }
     </style>
 </head>
 
 <body>
     <div id="app">
         <h2>Logseq Exporter</h2>
-        <button id="copy-to-clipboard">Copy to Clipboard</button>
-        <button id="close-btn">CLOSE</button>
-        <pre id="markdown-content"
+        <div class="toolbar">
+            <button id="copy-to-clipboard">Copy to Clipboard</button>
+            <form action="/action_page.php" style="display: inline;">
+                <label for="template-select">Select a template:</label>
+                <select name="template-select" id="template-select"></select>
+            </form>
+            <input type="text" id="new-template" placeholder="Enter new template name" />
+            <button id="create-template">Create Template</button>
+            <button id="delete-template">Delete Template</button>
+            <button id="close-btn" style="float: right;">CLOSE</button>
+        </div>
+        <details>
+            <summary>Template Editor</summary>
+            <textarea id="template-editor" rows="10" cols="200" placeholder="Enter template content..."
+                style="display: block; width: 100%;"></textarea>
+            <details>
+                <summary>Debug Info</summary>
+                <pre id="json-data"
+                    style="white-space: pre-wrap; background-color: #eee; padding: 10px; border-radius: 5px;"></pre>
+            </details>
+        </details>
+        <pre id="template-output"
             style="white-space: pre-wrap; background-color: #eee; padding: 10px; border-radius: 5px;"></pre>
+
     </div>
     <script src="./index.js"></script>
 </body>
