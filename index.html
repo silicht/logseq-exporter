@@ -17,15 +17,13 @@
             margin: 20px;
         }
 
-        h2 {
-            color: #333;
-        }
-
-        #app {
-            border: 1px solid #ccc;
-            padding: 20px;
-            border-radius: 5px;
-            background-color: #f9f9f9;
+        @media screen {
+            #app {
+                border: 1px solid #ccc;
+                padding: 20px;
+                border-radius: 5px;
+                background-color: #f9f9f9;
+            }
         }
 
         .toolbar {
@@ -34,36 +32,80 @@
             padding: 10px;
             border-radius: 5px;
         }
+
+        button,
+        select,
+        input[type="text"] {
+            margin-right: 10px;
+            background-color: #0c96ff;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+        }
+
+        button:hover,
+        select:hover,
+        input[type="text"]:hover {
+            background-color: #0a7acc;
+            cursor: pointer;
+        }
+
+        @media print {
+            .print-hidden {
+                display: none;
+            }
+        }
+
+        pre {
+            white-space: pre-wrap;
+            background-color: #eee;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        textarea {
+            display: block;
+            width: 100%;
+        }
+
+        @media screen {
+            #html-output {
+                margin-top: 20px;
+                border: 1px solid #ccc;
+                padding: 10px;
+                border-radius: 5px;
+                background-color: #fff;
+            }
+        }
     </style>
 </head>
 
 <body>
     <div id="app">
-        <h2>Logseq Exporter</h2>
-        <div class="toolbar">
+        <h2 class="print-hidden">Logseq Exporter</h2>
+        <div class="toolbar print-hidden">
             <button id="copy-to-clipboard">Copy to Clipboard</button>
-            <form action="/action_page.php" style="display: inline;">
-                <label for="template-select">Select a template:</label>
-                <select name="template-select" id="template-select"></select>
-            </form>
+            <label for="template-select">Select a template:</label>
+            <select name="template-select" id="template-select"></select>
             <input type="text" id="new-template" placeholder="Enter new template name" />
             <button id="create-template">Create Template</button>
             <button id="delete-template">Delete Template</button>
+            <label for="is-html">Is HTML?</label>
+            <input type="checkbox" id="is-html" />
+            <button id="print-btn">Print</button>
             <button id="close-btn" style="float: right;">CLOSE</button>
         </div>
-        <details>
+        <details class="print-hidden">
             <summary>Template Editor</summary>
-            <textarea id="template-editor" rows="10" cols="200" placeholder="Enter template content..."
-                style="display: block; width: 100%;"></textarea>
-            <details>
+            <textarea id="template-editor" rows="10" cols="200" placeholder="Enter template content..."></textarea>
+            <details class="print-hidden">
                 <summary>Debug Info</summary>
-                <pre id="json-data"
-                    style="white-space: pre-wrap; background-color: #eee; padding: 10px; border-radius: 5px;"></pre>
+                <pre id="json-data"></pre>
             </details>
         </details>
-        <pre id="template-output"
-            style="white-space: pre-wrap; background-color: #eee; padding: 10px; border-radius: 5px;"></pre>
-
+        <pre id="template-output"></pre>
+        <div id="html-output"></div>
     </div>
     <script src="./index.js"></script>
 </body>

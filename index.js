@@ -1,111 +1,54 @@
 function createModel() {
     return {
-        async exportToMarkdown() {
+        async openExporter() {
+            const btnCopy = document.getElementById('copy-to-clipboard')
+            const selectElement = document.getElementById('template-select')
+            const inputTemplateName = document.getElementById('new-template')
+            const templateEditor = document.getElementById('template-editor')
+            const isHtmlCheckbox = document.getElementById('is-html')
+            const jsonDataElement = document.getElementById('json-data')
+            const btnDeleteTemplate = document.getElementById('delete-template')
+            const btnCreateTemplate = document.getElementById('create-template')
+            const htmlOutput = document.getElementById('html-output')
+            const templateOutput = document.getElementById('template-output')
+            const btnClose = document.getElementById('close-btn')
+            const btnPrint = document.getElementById('print-btn')
+
             const currentPage = await logseq.Editor.getCurrentPage()
             const page = await getBlockTree(currentPage)
+            const jsonPage = await getJsonPage(page)
 
-            console.log('Exporting page:', page)
+            // clipboard copy
+            btnCopy.addEventListener('click', () => {
+                const markdownElement = document.getElementById('template-output')
+                navigator.clipboard.writeText(markdownElement.textContent)
+                btnCopy.textContent = 'Copied!'
+                setTimeout(() => {
+                    btnCopy.textContent = 'Copy to Clipboard'
+                }, 2000)
+            }, false)
 
-            // add title and tags
-            let markdownContent = `# ${page.title}\n`
-            let tags = []
-            for (const tagId of page.tags) {
-                const tag = await logseq.Editor.getTag(tagId)
-                if (tag && tag.title.toLowerCase() !== 'page') {
-                    tags.push(tag.title)
-                }
-            }
-            const createdAt = new Date(page.createdAt)
-            const updatedAt = new Date(page.updatedAt)
-            markdownContent += `Tags: ${tags.map(tag => `#${tag}`).join(', ')} - Created: ${createdAt.toLocaleString()}, Updated: ${updatedAt.toLocaleString()}\n\n`
+            // close button
+            btnClose.addEventListener('click', () => {
+                logseq.hideMainUI()
+            }, false)
 
-            // add properties
-            markdownContent += '| Property | Value |\n'
-            markdownContent += '|---|---|\n'
-            for (const [key, value] of Object.entries(page)) {
-                const property = await logseq.Editor.getProperty(key)
-                const propertyName = property ? property['title'] : key
-                if (key.toLowerCase().includes("property")) {
-                    if (Array.isArray(value)) {
-                        let values = []
-                        for (const item of value) {
-                            const id = typeof item === 'object' ? item.id : item
-                            const block = await logseq.Editor.getBlock(id)
-                            if (block) {
-                                values.push(block.content)
-                            }
-                        }
-                        markdownContent += `| **${propertyName}** | ${values.join(', ')} |\n`
-                    } else {
-                        const id = typeof value === 'object' ? value.id : value
-                        if (id > 2147483647) {
-                            const date = new Date(id)
-                            markdownContent += `| **${propertyName}** | ${date.toISOString()} |\n`
-                        } else {
-                            const block = await logseq.Editor.getBlock(id)
-                            if (block) {
-                                markdownContent += `| **${propertyName}** | ${block.content} |\n`
-                            }
-                        }
-                    }
-                }
-            }
-            markdownContent += '\n'
-
-            // add content
-            const currentGraph = await logseq.App.getCurrentGraph()
-            function convertBlocksToMarkdown(blocks, indent = 0) {
-                let markdown = ''
-                blocks.forEach(block => {
-                    if (block[':logseq.property/heading']) {
-                        const headingLevel = block[':logseq.property/heading']
-                        markdown += `\n${'#'.repeat(headingLevel)} ${block.content}\n\n`
-                        indent = -1 // Reset indentation for heading blocks
-                    } else if (block[':logseq.property.asset/type']) {
-                        const assetType = block[':logseq.property.asset/type']
-                        const indentation = '  '.repeat(indent)
-                        if (assetType === 'png') {
-                            const encodedUrl = encodeURI(`file:///${currentGraph.path}/assets/${block.uuid}.png`)
-                            markdown += `${indentation}- ![${block.content}](${encodedUrl})\n`
-                        } else {
-                            const encodedUrl = encodeURI(`file:///${currentGraph.path}/assets/${block.content}`)
-                            markdown += `${indentation}- [${block.content}](${encodedUrl})\n`
-                        }
-                    } else {
-                        if (!block[':logseq.property/created-from-property']) {
-                            if (indent === -1) {
-                                markdown += `${block.content}\n`
-                            } else {
-                                const indentation = '  '.repeat(indent)
-                                markdown += `${indentation}- ${block.content}\n`
-                            }
-                        }
-                    }
-                    if (block.children && block.children.length > 0) {
-                        markdown += convertBlocksToMarkdown(block.children, indent + 1)
-                    }
-                })
-                return markdown
-            }
-            markdownContent += convertBlocksToMarkdown(page.children)
-
-            // replace block references with content
-            markdownContent = await replaceUuids(markdownContent);
-
-            return markdownContent
-        },
-
-        async openExporter() {
+            // template management
             let templates = await getAllTemplates()
-            console.log('Loaded templates:', templates)
             if (Object.keys(templates).length === 0) {
                 console.log('No templates found, creating a default one...')
                 await saveTemplate('test', { "html": true }, "{{page.title}}\n\n")
                 templates = await getAllTemplates()
             }
 
+            // template select
+            selectElement.addEventListener('change', async () => {
+                await updateEditorContent(selectElement.value)
+                await renderTemplate(selectElement.value)
+                const isHtml = templates[selectElement.value]?.html || false
+                isHtmlCheckbox.checked = isHtml
+            })
             function updateTemplateSelect(templates) {
-                const selectElement = document.getElementById('template-select')
                 selectElement.innerHTML = '' // Clear existing options
                 for (const [templateName, options] of Object.entries(templates)) {
                     const option = document.createElement('option')
@@ -114,25 +57,21 @@ function createModel() {
                     selectElement.appendChild(option)
                 }
             }
-            updateTemplateSelect(templates)
 
-            const templateEditor = document.getElementById('template-editor')
+            // template editor
             async function updateEditorContent(templateName) {
                 const templateContent = await getTemplateContent(templateName)
                 templateEditor.value = templateContent || ''
             }
             templateEditor.addEventListener('input', async () => {
-                const selectElement = document.getElementById('template-select')
                 const templateName = selectElement.value
-                await saveTemplate(templateName, { "html": true }, templateEditor.value)
+                const isHtml = isHtmlCheckbox.checked
+                await saveTemplate(templateName, { "html": isHtml }, templateEditor.value)
                 await renderTemplate(selectElement.value)
             })
 
+            // template rendering with rate limiting
             let lastRendered = +new Date()
-            const currentPage = await logseq.Editor.getCurrentPage()
-            const page = await getBlockTree(currentPage)
-            const jsonPage = await getJsonPage(page)
-            const jsonDataElement = document.getElementById('json-data')
             jsonDataElement.textContent = JSON.stringify(jsonPage, null, 2)
             async function renderTemplate(templateName) {
                 const now = +new Date();
@@ -156,23 +95,27 @@ function createModel() {
                     const compiledTemplate = Handlebars.compile(templateContent, { preventIndent: false })
                     let renderedContent = compiledTemplate({ page: jsonPage })
                     renderedContent = await replaceUuids(renderedContent)
-                    const templateOutput = document.getElementById('template-output')
-                    templateOutput.textContent = renderedContent
+                    if (templates[templateName]?.html) {
+                        htmlOutput.style.display = 'block'
+                        templateOutput.style.display = 'none'
+                        htmlOutput.innerHTML = renderedContent
+                    } else {
+                        htmlOutput.style.display = 'none'
+                        templateOutput.style.display = 'block'
+                        templateOutput.textContent = renderedContent
+                    }
                 } else {
                     setTimeout(() => renderTemplate(templateName), 1000)
                 }
             }
 
-            const selectElement = document.getElementById('template-select')
-            selectElement.addEventListener('change', async () => {
-                await updateEditorContent(selectElement.value)
+            // print
+            btnPrint.addEventListener('click', () => {
+                window.print()
             })
-            await updateEditorContent(selectElement.value)
-            await renderTemplate(selectElement.value)
 
-            const btnCreateTemplate = document.getElementById('create-template')
+            // template management buttons
             btnCreateTemplate.addEventListener('click', async () => {
-                const inputTemplateName = document.getElementById('new-template')
                 const templateName = inputTemplateName.value.trim()
                 if (templateName) {
                     await saveTemplate(templateName, { "html": true }, "{{page.title}}\n\n")
@@ -181,9 +124,7 @@ function createModel() {
                     inputTemplateName.value = ''
                 }
             })
-            const btnDeleteTemplate = document.getElementById('delete-template')
             btnDeleteTemplate.addEventListener('click', async () => {
-                const selectElement = document.getElementById('template-select')
                 const templateName = selectElement.value
                 if (templateName) {
                     await deleteTemplate(templateName)
@@ -191,8 +132,16 @@ function createModel() {
                     updateTemplateSelect(templates)
                 }
             })
+            isHtmlCheckbox.addEventListener('change', async () => {
+                const templateName = selectElement.value
+                const isHtml = isHtmlCheckbox.checked
+                await saveTemplate(templateName, { "html": isHtml }, templateEditor.value)
+                await renderTemplate(templateName)
+            })
 
-            console.log('Available templates:', templates)
+            updateTemplateSelect(templates)
+            await updateEditorContent(selectElement.value)
+            await renderTemplate(selectElement.value)
 
             logseq.showMainUI()
         },
@@ -264,20 +213,23 @@ function createModel() {
         for (const [key, value] of Object.entries(page)) {
             const property = await logseq.Editor.getProperty(key)
             const propertyName = property ? property['title'] : key
-            if (key.toLowerCase().includes("property")) {
-                if (Array.isArray(value)) {
-                    let values = []
-                    for (const item of value) {
-                        const propertyValue = await getPropertyValue(key, item)
-                        if (propertyValue !== null) {
-                            values.push(propertyValue)
+
+            if (![':logseq.property/created-by-ref'].includes(key)) {
+                if (key.toLowerCase().includes("property")) {
+                    if (Array.isArray(value)) {
+                        let values = []
+                        for (const item of value) {
+                            const propertyValue = await getPropertyValue(key, item)
+                            if (propertyValue !== null) {
+                                values.push(propertyValue)
+                            }
                         }
-                    }
-                    jsonPage.properties[propertyName] = values
-                } else {
-                    const propertyValue = await getPropertyValue(key, value)
-                    if (propertyValue !== null) {
-                        jsonPage.properties[propertyName] = propertyValue
+                        jsonPage.properties[propertyName] = values
+                    } else {
+                        const propertyValue = await getPropertyValue(key, value)
+                        if (propertyValue !== null) {
+                            jsonPage.properties[propertyName] = propertyValue
+                        }
                     }
                 }
             }
@@ -371,21 +323,6 @@ function main() {
         key: 'exporter-open',
         template: '<a data-on-click="openExporter" class="button"><i class="ti ti-file-export"></i></a>',
     })
-
-    const btnClose = document.getElementById('close-btn')
-    btnClose.addEventListener('click', () => {
-        logseq.hideMainUI()
-    }, false)
-
-    const btnCopy = document.getElementById('copy-to-clipboard')
-    btnCopy.addEventListener('click', () => {
-        const markdownElement = document.getElementById('template-output')
-        navigator.clipboard.writeText(markdownElement.textContent)
-        btnCopy.textContent = 'Copied!'
-        setTimeout(() => {
-            btnCopy.textContent = 'Copy to Clipboard'
-        }, 2000)
-    }, false)
 
     const model = createModel()
 
