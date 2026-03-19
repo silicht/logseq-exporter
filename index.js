@@ -213,6 +213,9 @@ async function getJsonPage(page, levelAfterHeading = 0) {
     if (page[':logseq.property/heading']) {
         jsonPage.heading = page[':logseq.property/heading']
     }
+    if (page[':logseq.property.node/display-type'] && page[':logseq.property.node/display-type'] === 'code') {
+        jsonPage.code = page[':logseq.property.code/lang'] || 'plaintext'
+    }
 
     if (page[':logseq.property.asset/type'] && ['png', 'jpg', 'jpeg', 'gif'].includes(page[':logseq.property.asset/type'])) {
         jsonPage.createdFromProperty = page[':logseq.property/created-from-property']
