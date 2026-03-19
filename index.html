@@ -26,6 +26,10 @@
             }
         }
 
+        .plugin-title {
+            margin-top: 0;
+        }
+
         .toolbar {
             margin-bottom: 20px;
             background-color: #5eb0ef;
@@ -49,6 +53,11 @@
         input[type="text"]:hover {
             background-color: #0a7acc;
             cursor: pointer;
+        }
+
+        .divider {
+            margin: 0 10px;
+            color: #0c96ff;
         }
 
         @media print {
@@ -83,16 +92,18 @@
 
 <body>
     <div id="app">
-        <h2 class="print-hidden">Logseq Exporter</h2>
+        <h2 class="print-hidden plugin-title">Logseq Exporter</h2>
         <div class="toolbar print-hidden">
-            <button id="copy-to-clipboard">Copy to Clipboard</button>
             <label for="template-select">Select a template:</label>
             <select name="template-select" id="template-select"></select>
+            <span class="divider">|</span>
             <input type="text" id="new-template" placeholder="Enter new template name" />
             <button id="create-template">Create Template</button>
             <button id="delete-template">Delete Template</button>
             <label for="is-html">Is HTML?</label>
             <input type="checkbox" id="is-html" />
+            <span class="divider">|</span>
+            <button id="copy-to-clipboard">Copy to Clipboard</button>
             <button id="print-btn">Print</button>
             <button id="close-btn" style="float: right;">CLOSE</button>
         </div>

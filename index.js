@@ -1,37 +1,40 @@
 function createModel() {
+    const btnCopy = document.getElementById('copy-to-clipboard')
+    const selectElement = document.getElementById('template-select')
+    const inputTemplateName = document.getElementById('new-template')
+    const templateEditor = document.getElementById('template-editor')
+    const isHtmlCheckbox = document.getElementById('is-html')
+    const jsonDataElement = document.getElementById('json-data')
+    const btnDeleteTemplate = document.getElementById('delete-template')
+    const btnCreateTemplate = document.getElementById('create-template')
+    const htmlOutput = document.getElementById('html-output')
+    const templateOutput = document.getElementById('template-output')
+    const btnClose = document.getElementById('close-btn')
+    const btnPrint = document.getElementById('print-btn')
+
+    let lastRendered = +new Date()
+
+    // clipboard copy
+    btnCopy.addEventListener('click', () => {
+        const markdownElement = document.getElementById('template-output')
+        navigator.clipboard.writeText(markdownElement.textContent)
+        btnCopy.textContent = 'Copied!'
+        setTimeout(() => {
+            btnCopy.textContent = 'Copy to Clipboard'
+        }, 2000)
+    }, false)
+
+    // close button
+    btnClose.addEventListener('click', () => {
+        logseq.hideMainUI()
+    }, false)
+
     return {
         async openExporter() {
-            const btnCopy = document.getElementById('copy-to-clipboard')
-            const selectElement = document.getElementById('template-select')
-            const inputTemplateName = document.getElementById('new-template')
-            const templateEditor = document.getElementById('template-editor')
-            const isHtmlCheckbox = document.getElementById('is-html')
-            const jsonDataElement = document.getElementById('json-data')
-            const btnDeleteTemplate = document.getElementById('delete-template')
-            const btnCreateTemplate = document.getElementById('create-template')
-            const htmlOutput = document.getElementById('html-output')
-            const templateOutput = document.getElementById('template-output')
-            const btnClose = document.getElementById('close-btn')
-            const btnPrint = document.getElementById('print-btn')
-
             const currentPage = await logseq.Editor.getCurrentPage()
             const page = await getBlockTree(currentPage)
             const jsonPage = await getJsonPage(page)
 
-            // clipboard copy
-            btnCopy.addEventListener('click', () => {
-                const markdownElement = document.getElementById('template-output')
-                navigator.clipboard.writeText(markdownElement.textContent)
-                btnCopy.textContent = 'Copied!'
-                setTimeout(() => {
-                    btnCopy.textContent = 'Copy to Clipboard'
-                }, 2000)
-            }, false)
-
-            // close button
-            btnClose.addEventListener('click', () => {
-                logseq.hideMainUI()
-            }, false)
 
             // template management
             let templates = await getAllTemplates()
@@ -71,7 +74,6 @@ function createModel() {
             })
 
             // template rendering with rate limiting
-            let lastRendered = +new Date()
             jsonDataElement.textContent = JSON.stringify(jsonPage, null, 2)
             async function renderTemplate(templateName) {
                 const now = +new Date();
@@ -104,8 +106,6 @@ function createModel() {
                         templateOutput.style.display = 'block'
                         templateOutput.textContent = renderedContent
                     }
-                } else {
-                    setTimeout(() => renderTemplate(templateName), 1000)
                 }
             }
 
@@ -189,12 +189,14 @@ function createModel() {
         if (page.tags) {
             jsonPage.tags = []
             for (const tagId of page.tags) {
-                const tag = await logseq.Editor.getTag(tagId)
+                const id = typeof tagId === 'object' ? tagId.id : tagId
+                const tag = await logseq.Editor.getTag(id)
                 if (tag) {
                     jsonPage.tags.push(tag.title)
                 }
             }
         }
+        console.log(page)
 
         if (page[':logseq.property/heading']) {
             jsonPage.heading = page[':logseq.property/heading']
