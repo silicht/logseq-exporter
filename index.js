@@ -87,6 +87,19 @@ Handlebars.registerHelper("DateToLocaleString", function (datetime) {
     return date.toLocaleString()
 });
 
+Handlebars.registerHelper('inlineHtml', function (content) {
+    const boldRegex = /\*\*(.*?)\*\*/g
+    const italicRegex = /\*(.*?)\*/g
+    const codeRegex = /`(.*?)`/g
+    const referenceRegex = /\[\[(.*?)\]\]/g
+    content = content.replace(boldRegex, '<strong>$1</strong>')
+    content = content.replace(italicRegex, '<em>$1</em>')
+    content = content.replace(codeRegex, '<code>$1</code>')
+    content = content.replace(referenceRegex, '<span class="reference">[[$1]]</span>')
+
+    return new Handlebars.SafeString(content)
+})
+
 let lastRendered = +new Date()
 async function renderTemplate(templateName) {
     // const now = +new Date();
