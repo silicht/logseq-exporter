@@ -87,13 +87,23 @@ Handlebars.registerHelper("DateToLocaleString", function (datetime) {
     return date.toLocaleString()
 });
 
+Handlebars.registerHelper("listOrValue", function (value) {
+    if (Array.isArray(value)) {
+        return value.join(', ')
+    } else {
+        return value
+    }
+})
+
 Handlebars.registerHelper('inlineHtml', function (content) {
     const boldRegex = /\*\*(.*?)\*\*/g
     const italicRegex = /\*(.*?)\*/g
+    const strokethroughRegex = /~~(.*?)~~/g
     const codeRegex = /`(.*?)`/g
     const referenceRegex = /\[\[(.*?)\]\]/g
     content = content.replace(boldRegex, '<strong>$1</strong>')
     content = content.replace(italicRegex, '<em>$1</em>')
+    content = content.replace(strokethroughRegex, '<s>$1</s>')
     content = content.replace(codeRegex, '<code>$1</code>')
     content = content.replace(referenceRegex, '<span class="reference">[[$1]]</span>')
 
@@ -209,7 +219,13 @@ async function getJsonPage(page, levelAfterHeading = 0) {
         const url = encodeURI(`file:///${(await logseq.App.getCurrentGraph()).path}/assets/${page.uuid}.${page[':logseq.property.asset/type']}`)
         jsonPage.image = {
             type: page[':logseq.property.asset/type'],
-            url: url
+            url: url,
+            width: page[':logseq.property.asset/width'],
+            height: page[':logseq.property.asset/height'],
+            size: page[':logseq.property.asset/size'],
+        }
+        if (page[':logseq.property.asset/resize-metadata']) {
+            jsonPage.image.resizeMetadata = page[':logseq.property.asset/resize-metadata']
         }
     }
 
@@ -251,8 +267,8 @@ async function getPropertyValue(key, value) {
     const id = typeof value === 'object' ? value.id : value
     if (id > 2147483647) {
         const date = new Date(id)
-        return date.toISOString()
-    } else if (key === ':logseq.property/heading') {
+        return date.toLocaleString()
+    } else if ([':logseq.property/heading', ':logseq.property.asset/width', ':logseq.property.asset/height', ':logseq.property.asset/size', ':logseq.property.asset/resize-metadata'].includes(key)) {
         return null
     } else {
         const block = await logseq.Editor.getBlock(id)
