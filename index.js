@@ -331,6 +331,24 @@ async function getTemplateContent(name) {
     return await storage.getItem(`${name}.hbs`)
 }
 
+async function loadDefaultTemplates() {
+    var request = new XMLHttpRequest()
+    request.open('GET', 'default-templates/templates.json', false)
+    request.send()
+    if (request.status === 200) {
+        const defaultTemplates = JSON.parse(request.responseText)
+        for (const [name, options] of Object.entries(defaultTemplates)) {
+            var templateRequest = new XMLHttpRequest()
+            templateRequest.open('GET', `default-templates/${name}.hbs`, false)
+            templateRequest.send()
+            if (templateRequest.status === 200) {
+                await saveTemplate(name, options, templateRequest.responseText)
+            }
+        }
+    }
+}
+
+
 function createModel() {
     return {
         async openExporter() {
@@ -342,8 +360,8 @@ function createModel() {
             // template management
             templates = await getAllTemplates()
             if (Object.keys(templates).length === 0) {
-                console.log('No templates found, creating a default one...')
-                await saveTemplate('default', { "html": false }, "{{page.title}}\n\n")
+                console.log('No templates found, load defaults...')
+                await loadDefaultTemplates()
                 templates = await getAllTemplates()
             }
 
@@ -361,7 +379,7 @@ const settingsSchema = [
     {
         key: 'lastUsedTemplate',
         type: 'string',
-        default: 'default',
+        default: 'HTML',
         title: 'Last Used Template',
         description: 'The last template used for exporting',
     }

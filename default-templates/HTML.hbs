@@ -1,0 +1,165 @@
+{{~#*inline "child"}}
+{{#if this.heading}}
+<h{{this.heading}}>{{{inlineHtml this.content}}}</h{{this.heading}}>
+{{else}}
+{{#if this.image}}
+<div class="indentation" style="margin-left: calc(20px * {{this.levelAfterHeading}})">
+  <figure>
+    <img src="{{this.image.url}}" alt="{{this.content}}"
+      width="{{#if this.image.resizeMetadata}}{{this.image.resizeMetadata.width}}{{else}}300{{/if}}px"></img>
+    <figcaption>{{{inlineHtml this.content}}}</figcaption>
+  </figure>
+</div>
+{{else}}
+<div class="indentation" style="margin-left: calc(20px * {{this.levelAfterHeading}})">
+  {{#if this.properties.Status}}<span class="status">{{this.properties.Status}}</span>{{/if}}
+  {{{inlineHtml this.content}}}
+  <span class="tags">{{#each this.tags}}<span class="tag">#{{this}}</span>{{/each}}</span>
+</div>
+{{/if}}
+{{/if}}
+{{#if this.children}}
+{{#each this.children}}
+{{> child}}
+{{/each}}
+{{/if}}
+{{/inline~}}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="ie=edge">
+  <title>{{page.title}}</title>
+  <style>
+    .tags,
+    figure,
+    figcaption {
+      page-break-inside: avoid;
+    }
+
+    #html-output {
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10pt;
+      print-color-adjust: exact !important;
+    }
+
+    @media screen {
+      #html-output {
+        max-width: 700px;
+      }
+    }
+
+    h1.title {
+      margin-bottom: 0;
+    }
+
+    .subhead {
+      margin: 4px 0 24px;
+      color: #555;
+    }
+
+    #properties {
+      width: 100%;
+      margin-bottom: 16px;
+    }
+
+    #properties,
+    #properties th,
+    #properties td {
+      border: 1px solid #ccc;
+      border-collapse: collapse;
+      padding: 8px;
+    }
+
+    figure {
+      display: inline-block;
+      margin: 0;
+      max-width: calc(100% - 20px);
+    }
+
+    figure img {
+      max-width: 100%;
+    }
+
+    figcaption {
+      font-size: 10pt;
+      color: #555;
+      margin-bottom: 8px;
+    }
+
+    .header-tags {
+      margin-bottom: 20px;
+    }
+
+    .header-tags .tag {
+      background-color: #eee;
+      border: 1px solid #ccc;
+      padding: 5px;
+      border-radius: 5px;
+      font-size: 10pt;
+      margin-right: 8px;
+    }
+
+    .tags {
+      float: right;
+      color: #007bff;
+    }
+
+    #content .tag {
+      padding: 4px;
+      border-radius: 4px;
+      font-size: 8pt;
+      margin-right: 4px;
+    }
+
+    div.indentation {
+      margin-bottom: 6px;
+    }
+
+    div.indentation:before {
+      content: "•";
+      margin-right: 8px;
+      color: #ccc;
+    }
+
+    span.reference {
+      color: #007bff;
+    }
+
+    span.status {
+      background-color: #007bff;
+      color: white;
+      padding: 4px;
+      border-radius: 4px;
+      font-size: 8pt;
+      margin-right: 4px;
+    }
+  </style>
+</head>
+
+<body class="print">
+  <main class="print">
+    {{#if page.tags}}
+    <div class="header-tags">{{#each page.tags}}<span class="tag">#{{this}}</span>{{/each}}</div>
+    {{/if}}
+    <h1 class="title">{{page.title}}</h1>
+    <div class="subhead">Created: {{DateToLocaleString page.createdAt }}, Updated: {{DateToLocaleString page.updatedAt}}
+    </div>
+    <table id="properties">
+      {{#each page.properties}}
+      <tr>
+        <td><b>{{@key}}</b></td>
+        <td>{{listOrValue this}}</td>
+      </tr>
+      {{/each}}
+    </table>
+    <div id="content">
+      {{#each page.children}}
+      {{> child}}{{/each}}
+    </div>
+  </main>
+</body>
+
+</html>

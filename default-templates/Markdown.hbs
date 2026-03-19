@@ -1,0 +1,25 @@
+# {{page.title}}
+{{#if page.tags}}
+Tags: {{#each page.tags}}#{{this}} {{/each}}- {{/if}}Created: {{DateToLocaleString page.createdAt }}, Updated: {{DateToLocaleString page.updatedAt}}
+
+| Property | Value |
+| --- | --- |
+{{#each page.properties}}| **{{@key}}** | {{this}} |
+{{/each}}
+
+{{~#*inline "child"}}
+{{#if this.heading}}
+
+{{{repeat this.heading "#"}}} {{{this.content}}}
+
+{{else}}
+{{#if this.image}}
+{{indentation this.levelAfterHeading}}- ![{{this.content}}]({{this.image.url}})
+{{else}}
+{{indentation this.levelAfterHeading}}- {{{this.content}}}
+{{/if}}
+{{/if}}
+{{#each this.children}}
+{{> child}}{{/each}}{{/inline}}
+{{#each page.children}}
+{{> child}}{{/each}}
